@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Join CCD | Create Your Developer Community Account</title>
-  <meta name="description" content="Create your Community of Courssin Developers (CCD) account to join coding batches, collaborate on real projects, access mentorship, and grow with a global developer community.">
+  <title>Apply to a CCD Batch | Community of Courssin Developers</title>
+  <meta name="description" content="Apply to an open Community of Courssin Developers batch and create your CCD login in one step.">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/styles.css">
@@ -13,35 +13,35 @@
   <main id="main">
     <section class="auth-shell">
       <div class="container">
-        <div class="auth-card reveal">
+        <div class="auth-card auth-card-wide reveal">
           <div class="auth-header">
-            <span class="chip chip-accent" style="margin:0">Step 1 of 2</span>
-            <h1>Create Your CCD Account</h1>
-            <p>Join a global developer community where you can learn programming, build real projects, and collaborate with people who want to grow together. After signing up, verify your email, then complete batch registration when admissions are open.</p>
+            <span class="chip chip-accent" style="margin:0">Batch application</span>
+            <h1>Apply to Join CCD</h1>
+            <p>Choose an open batch, tell us about yourself, and create the email and password you will use to log in.</p>
           </div>
-          <form data-auth="register" novalidate>
+          <form data-join-form novalidate>
             <div class="notice" data-notice aria-live="polite"></div>
-            <button class="btn btn-google" type="button" data-google data-label="Sign up with Google"></button>
-            <div class="auth-divider">or</div>
-            <div class="field">
-              <label for="fullName">Full name</label>
-              <input id="fullName" name="fullName" type="text" autocomplete="name" required placeholder="Your full name">
+            <div class="form-grid">
+              <div class="field full"><label for="joinBatch">Open batch</label><select id="joinBatch" name="batch_id" required><option value="">Loading open batches...</option></select></div>
+              <div class="field"><label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" autocomplete="name" required></div>
+              <div class="field"><label for="joinEmail">Email address</label><input id="joinEmail" name="email" type="email" autocomplete="email" required></div>
+              <div class="field" data-account-field><label for="joinPassword">Create password</label><input id="joinPassword" name="password" type="password" autocomplete="new-password" required minlength="8"></div>
+              <div class="field" data-account-field><label for="confirmPassword">Confirm password</label><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required minlength="8"></div>
+              <div class="field"><label for="category">Membership category</label><select id="category" name="category" required><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div>
+              <div class="field"><label for="employmentStatus">Current status</label><select id="employmentStatus" name="employment_status" required><option value="">Select one</option><option value="student">Student</option><option value="employed">Employed</option><option value="freelance">Freelance</option></select></div>
+              <div class="field student-join-field" hidden><label for="institutionType">Institution type</label><select id="institutionType" name="institution_type"><option value="">Choose institution type</option><option value="university">University</option><option value="polytechnic">Polytechnic</option><option value="college">College</option><option value="other">Other higher institution</option></select></div>
+              <div class="field student-join-field" hidden><label for="institutionName">School or institution</label><input id="institutionName" name="institution_name" autocomplete="organization"></div>
+              <div class="field student-join-field" hidden><label for="institutionCountry">Country</label><input id="institutionCountry" name="institution_country" value="Nigeria" autocomplete="country-name"></div>
+              <div class="field student-join-field" hidden><label for="studyYear">Current year or level</label><select id="studyYear" name="study_year"><option value="">Select your year or level</option><option>100 Level</option><option>200 Level</option><option>300 Level</option><option>400 Level</option><option>500 Level</option><option>600 Level</option><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5</option><option>Year 6</option><option>Postgraduate</option><option>Other</option></select></div>
+              <div class="field"><label for="preferredDevCategory">Preferred development category</label><input id="preferredDevCategory" name="preferred_dev_category" placeholder="Web, Mobile, AI, Cybersecurity..."></div>
+              <div class="field"><label for="technologies">Technologies and tools currently used</label><input id="technologies" name="technologies" placeholder="HTML, CSS, JavaScript, Python..."></div>
+              <div class="field full"><label for="areasOfInterest">Areas of interest</label><input id="areasOfInterest" name="areas_of_interest"></div>
+              <div class="field full"><label for="whyJoin">Why do you want to join CCD?</label><textarea id="whyJoin" name="why_join" required></textarea></div>
+              <div class="field"><label for="teamworkExperience">Previous teamwork experience?</label><select id="teamworkExperience" name="teamwork_experience"><option value="yes">Yes</option><option value="no">No</option><option value="some">Some</option></select></div>
+              <div class="field"><label for="availability">Available for group projects/activities?</label><select id="availability" name="availability"><option value="yes">Yes</option><option value="limited">Limited</option><option value="no">No</option></select></div>
+              <div class="field full"><div class="legal-consent"><input id="acceptTerms" type="checkbox" name="acceptTerms" required><label for="acceptTerms">I accept the CCD <a href="terms.html" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</label></div></div>
             </div>
-            <div class="field">
-              <label for="email">Email address</label>
-              <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
-            </div>
-            <div class="field">
-              <label for="password">Password</label>
-              <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">
-            </div>
-            <div class="field">
-              <label for="confirmPassword">Confirm password</label>
-              <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required placeholder="Confirm your password">
-            </div>
-            <div class="field"><div class="legal-consent"><input id="acceptTerms" type="checkbox" name="acceptTerms" required><label for="acceptTerms">I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</label></div></div>
-            <p class="help">After creating your account, verify your email, then complete batch registration when admissions are open.</p>
-            <button class="btn btn-primary btn-block" type="submit" style="margin-top:16px">Create account</button>
+            <button class="btn btn-primary btn-block" type="submit" style="margin-top:16px">Apply and create account</button>
           </form>
           <div class="auth-footer">Already have an account? <a href="login.html">Log in</a></div>
         </div>
@@ -52,7 +52,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="assets/js/config.js"></script><script src="assets/js/security.js"></script>
   <script src="assets/js/supabase-client.js"></script><script src="assets/js/clean-links.js"></script>
-  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/join.js"></script>
   <script src="assets/js/pwa.js"></script><script src="assets/js/app.js"></script>
 </body>
 </html>
