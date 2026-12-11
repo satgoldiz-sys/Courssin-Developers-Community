@@ -55,12 +55,24 @@
       CCD.setNotice(notice, 'This account does not have administrator access. Use the member login instead.', 'error');
       return;
     }
+    if (!isAdmin) {
+      try {
+        const draft = JSON.parse(localStorage.getItem('ccd-join-application') || 'null');
+        const { data: { user } } = await sb.auth.getUser();
+        if (draft && draft.email === String(user?.email || '').toLowerCase()) {
+          location.assign(productionUrl('dashboard/membership'));
+          return;
+        }
+      } catch {}
+    }
     location.assign(productionUrl(isAdmin ? 'admin' : 'dashboard'));
   }
 
   async function handleLogin(form, adminPortal = false) {
     const notice = form.querySelector('[data-notice]');
     const lockoutNotice = document.getElementById('lockoutNotice');
+    const presetEmail = new URLSearchParams(location.search).get('email');
+    if (presetEmail && form.elements.email) form.elements.email.value = presetEmail;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (lockoutNotice) { lockoutNotice.style.display = 'none'; lockoutNotice.textContent = ''; }

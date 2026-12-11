@@ -25,6 +25,7 @@
           <div class="field"><label for="event-venue">Venue</label><input id="event-venue" name="venue" maxlength="180"></div>
           <div class="field"><label for="event-status">Visibility</label><select id="event-status" name="status"><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></div>
           <div class="field"><label for="event-image">Event cover image</label><input id="event-image" name="image" type="file" accept="image/jpeg,image/png,image/webp"><span class="help" data-event-image-current></span></div>
+          <div class="field full" data-event-image-preview-wrap hidden><img data-event-image-preview class="event-image" alt="Event cover preview"></div>
           <div class="field full"><label for="event-description">Description</label><textarea id="event-description" name="description" maxlength="10000" rows="5"></textarea></div>
         </div>
         <div class="toolbar"><button class="btn btn-primary" type="submit">Save event</button><button class="btn btn-secondary" type="button" data-event-reset>Clear form</button></div>

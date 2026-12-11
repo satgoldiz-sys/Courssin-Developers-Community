@@ -120,7 +120,7 @@
   CCD.safeFetch = safeFetch;
 
   /* Form guard: honeypot, minimum fill time, double submit lock, login countdown. */
-  const GUARDED = 'form[data-auth], form[data-membership-form], form[data-contact-form], form[data-password-form]';
+  const GUARDED = 'form[data-auth], form[data-join-form], form[data-membership-form], form[data-contact-form], form[data-password-form]';
   const seen = new WeakMap();
   const lastSubmit = new WeakMap();
 

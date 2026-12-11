@@ -172,6 +172,32 @@
     if (!open.length) selectEl.innerHTML = '<option value="">No open batches right now</option>';
   }
 
+  async function restoreJoinDraft(form) {
+    let draft;
+    try { draft = JSON.parse(localStorage.getItem('ccd-join-application') || 'null'); } catch { return false; }
+    if (!draft || String(draft.email || '').toLowerCase() !== String(user.email || '').toLowerCase()) return false;
+    const simpleFields = [
+      'batch_id', 'category', 'employment_status', 'institution_type', 'institution_name',
+      'institution_country', 'study_year', 'preferred_dev_category', 'technologies',
+      'areas_of_interest', 'why_join', 'teamwork_experience', 'availability'
+    ];
+    simpleFields.forEach(name => { if (form.elements[name] && draft[name] != null) form.elements[name].value = draft[name]; });
+    if (form.elements.terms) form.elements.terms.checked = true;
+    form.elements.employment_status?.dispatchEvent(new Event('change'));
+    if (draft.employment_status === 'student') {
+      await loadInstitutionCatalog(form);
+      form.elements.institution_type.value = draft.institution_type || '';
+      form.elements.institution_country.value = draft.institution_country || '';
+      form.elements.institution_country.dispatchEvent(new Event('change'));
+      const school = form.elements.institution_name;
+      if (draft.institution_name && ![...school.options].some(option => option.value === draft.institution_name)) {
+        school.add(new Option(draft.institution_name, draft.institution_name));
+      }
+      school.value = draft.institution_name || '';
+    }
+    return true;
+  }
+
   let institutionCatalogPromise;
   function loadInstitutionCatalog(form) {
     const typeSelect = form.elements.institution_type;
@@ -193,7 +219,7 @@
         .catch(() => nigerianDirectory)
         .finally(() => clearTimeout(timeout));
     }
-    institutionCatalogPromise.then(institutions => {
+    return institutionCatalogPromise.then(institutions => {
       const previousCountry = countrySelect?.value || 'Nigeria';
       if (countrySelect) {
         const countries = [...new Set(institutions.map(item => item.country).filter(Boolean))].sort((a,b) => a.localeCompare(b));
@@ -295,6 +321,7 @@
       clearProgress();
       return CCD.setNotice(notice, 'Registration could not be completed. Please try again or contact the CCD team.', 'error');
     }
+    localStorage.removeItem('ccd-join-application');
     const { data: delivery, error: notificationError } = await sb.functions.invoke('registration-email', { body: { membership_id: membershipId } });
     if (wa) await new Promise(resolve => setTimeout(resolve, 1800));
     let inviteUrl = safeHttpsUrl(delivery?.whatsapp_invite_url || '');
@@ -333,7 +360,17 @@
     const pf = document.querySelector('[data-profile-form]');
     if (pf) pf.addEventListener('submit', e => { e.preventDefault(); saveProfile(pf); });
     const bf = document.querySelector('[data-membership-form]');
-    if (bf) { setupStudentRegistration(bf); loadBatches(bf.batch_id); bf.addEventListener('submit', e => { e.preventDefault(); submitMembership(bf).catch(error => { const wa = document.getElementById('waResult'); if (wa) { wa.replaceChildren(); wa.classList.remove('registration-bus-loading', 'is-visible'); } CCD.setNotice(bf.querySelector('[data-notice]'), error?.message || 'Registration could not be completed. Check your connection and try again.', 'error'); }); }); }
+    if (bf) {
+      setupStudentRegistration(bf);
+      loadBatches(bf.elements.batch_id).then(() => restoreJoinDraft(bf)).then(resumed => {
+        if (resumed) submitMembership(bf).catch(error => {
+          const wa = document.getElementById('waResult');
+          if (wa) { wa.replaceChildren(); wa.classList.remove('registration-bus-loading', 'is-visible'); }
+          CCD.setNotice(bf.querySelector('[data-notice]'), error?.message || 'Your saved application could not be submitted. Review it and try again.', 'error');
+        });
+      });
+      bf.addEventListener('submit', e => { e.preventDefault(); submitMembership(bf).catch(error => { const wa = document.getElementById('waResult'); if (wa) { wa.replaceChildren(); wa.classList.remove('registration-bus-loading', 'is-visible'); } CCD.setNotice(bf.querySelector('[data-notice]'), error?.message || 'Registration could not be completed. Check your connection and try again.', 'error'); }); });
+    }
     loadMembershipState();
     const profileForm = document.querySelector('[data-profile-form]');
     const avatarInput = profileForm?.elements.avatar;

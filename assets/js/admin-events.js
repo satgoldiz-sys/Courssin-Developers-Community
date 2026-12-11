@@ -15,6 +15,7 @@
   let batches = [];
   let currentEvent = null;
   let currentOrganizer = null;
+  let previewObjectUrl = null;
 
   function notice(message, type = "") {
     A.setNotice(document.querySelector('[data-dashboard-notice]'), message, type);
@@ -44,6 +45,11 @@
     eventForm.elements.namedItem("id").value = "";
     document.querySelector("[data-event-form-title]").textContent = "Create an event";
     document.querySelector("[data-event-image-current]").textContent = "";
+    document.querySelector("[data-event-image-preview-wrap]").hidden = true;
+    document.querySelector("[data-event-image-preview]").removeAttribute("src");
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+    eventForm.querySelector('[type="submit"]').textContent = "Save event";
   }
 
   async function loadEvents() {
@@ -75,8 +81,16 @@
       eventForm.elements.namedItem("description").value = event.description || "";
       eventForm.elements.namedItem("status").value = event.status || "draft";
       eventForm.elements.namedItem("image").value = "";
-      document.querySelector("[data-event-image-current]").textContent = event.image_url ? "Current cover image is set. Upload a new file to replace it." : "";
-      document.querySelector("[data-event-form-title]").textContent = "Edit event";
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+      const currentImage = document.querySelector("[data-event-image-current]");
+      const previewWrap = document.querySelector("[data-event-image-preview-wrap]");
+      const preview = document.querySelector("[data-event-image-preview]");
+      currentImage.textContent = event.image_url ? "Current cover image. Upload another image to replace it." : "No cover image is set.";
+      preview.src = event.image_url || "";
+      previewWrap.hidden = !event.image_url;
+      document.querySelector("[data-event-form-title]").textContent = event.status === "published" ? "Edit published event" : "Edit event";
+      eventForm.querySelector('[type="submit"]').textContent = "Update event";
       eventForm.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     tbody.querySelectorAll("[data-manage-event]").forEach((button) => button.addEventListener("click", () => openEventTeam(button.dataset.manageEvent)));
@@ -119,6 +133,17 @@
     } catch (error) {
       notice(error.message || "Could not upload the event image.", "error");
     } finally { save.disabled = false; }
+  });
+  eventForm.elements.namedItem("image").addEventListener("change", (event) => {
+    const file = event.currentTarget.files[0];
+    const previewWrap = document.querySelector("[data-event-image-preview-wrap]");
+    const preview = document.querySelector("[data-event-image-preview]");
+    if (!file) return;
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = URL.createObjectURL(file);
+    preview.src = previewObjectUrl;
+    previewWrap.hidden = false;
+    document.querySelector("[data-event-image-current]").textContent = "New cover image selected. It will replace the current image when saved.";
   });
   document.querySelector("[data-event-reset]").addEventListener("click", resetEventForm);
 
