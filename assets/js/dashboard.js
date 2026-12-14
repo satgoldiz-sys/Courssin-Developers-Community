@@ -167,9 +167,9 @@
   async function loadBatches(selectEl) {
     const { data } = await sb.from('batches').select('id,name,year,status,is_registration_open').order('year', { ascending: false }).order('name');
     if (!selectEl) return;
-    const open = (data || []).filter(b => b.is_registration_open === true);
-    selectEl.innerHTML = '<option value="">Select an open batch</option>' + open.map(b => `<option value="${b.id}">${esc(b.name)} ${b.year}</option>`).join('');
-    if (!open.length) selectEl.innerHTML = '<option value="">No open batches right now</option>';
+    const available = (data || []).filter(b => b.is_registration_open === true || b.status === 'active');
+    selectEl.innerHTML = '<option value="">Select an available batch</option>' + available.map(b => `<option value="${b.id}">${esc(b.name)} ${b.year} - ${b.status === 'active' ? 'Active' : 'Registration open'}</option>`).join('');
+    if (!available.length) selectEl.innerHTML = '<option value="">No available batches right now</option>';
   }
 
   async function restoreJoinDraft(form) {

@@ -145,14 +145,17 @@
     updateStudentFields();
 
     const { data: batches, error: batchError } = await sb.from('batches')
-      .select('id,name,year,is_registration_open')
-      .eq('is_registration_open', true)
+      .select('id,name,year,status,is_registration_open')
       .order('year', { ascending: false })
       .order('name');
     const batchSelect = form.elements.batch_id;
-    batchSelect.replaceChildren(new Option(batchError ? 'Batches could not load' : 'Select an open batch', ''));
-    (batches || []).forEach(batch => batchSelect.add(new Option(`${batch.name} ${batch.year}`, batch.id)));
-    if (!batches?.length && !batchError) batchSelect.replaceChildren(new Option('No open batches right now', ''));
+    const availableBatches = (batches || []).filter(batch => batch.is_registration_open === true || batch.status === 'active');
+    batchSelect.replaceChildren(new Option(batchError ? 'Batches could not load' : 'Select an available batch', ''));
+    availableBatches.forEach(batch => {
+      const state = batch.status === 'active' ? 'Active' : 'Registration open';
+      batchSelect.add(new Option(`${batch.name} ${batch.year} - ${state}`, batch.id));
+    });
+    if (!availableBatches.length && !batchError) batchSelect.replaceChildren(new Option('No available batches right now', ''));
     if (batchError) setNotice(notice, 'Open batches could not load. Please reload or contact CCD.', 'error');
 
     const { data: { session } } = await sb.auth.getSession();

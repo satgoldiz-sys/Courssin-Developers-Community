@@ -36,7 +36,7 @@
   let error;
   try {
     ({ data: event, error } = await sb.from('events')
-      .select('id,title,description,event_type,event_date,venue,image_url,event_organizers(full_name,image_url,batch_position,volunteer_position,batches(name,year)),event_volunteer_positions(title,description,slots,status)')
+      .select('id,title,description,event_type,event_date,venue,image_url,event_organizers(full_name,image_url,batch_position,volunteer_position,batches(name,year)),event_speakers(full_name,title,bio,image_url,sort_order),event_volunteer_positions(title,description,slots,status)')
       .eq('id', eventId).eq('status', 'published').maybeSingle());
   } catch {
     return showMissing();
@@ -60,6 +60,10 @@
       <div><h3>${esc(person.full_name)}</h3><p class="event-organizer-position">${esc(person.batch_position)}</p>${batch ? `<p class="muted">${esc(batch)}</p>` : ''}${person.volunteer_position ? `<span class="chip">${esc(person.volunteer_position)}</span>` : ''}</div>
     </article>`;
   }).join('');
+  const speakers = (event.event_speakers || []).sort((a, b) => a.sort_order - b.sort_order).map((speaker) => {
+    const photo = safeImage(speaker.image_url);
+    return `<article class="event-speaker-card">${photo ? `<img src="${esc(photo)}" alt="${esc(speaker.full_name)}" loading="lazy">` : ''}<div><h3>${esc(speaker.full_name)}</h3>${speaker.title ? `<p class="event-organizer-position">${esc(speaker.title)}</p>` : ''}${speaker.bio ? `<p class="muted">${esc(speaker.bio)}</p>` : ''}</div></article>`;
+  }).join('');
   const volunteerPositions = event.event_volunteer_positions || [];
   const volunteers = volunteerPositions.length ? volunteerPositions.map((position) => `
     <article class="event-volunteer-card"><div><h3>${esc(position.title)}</h3><p class="muted">${esc(position.description || 'Help make this event happen.')}</p></div>
@@ -71,6 +75,20 @@
       <div class="event-facts"><div><small>Date and time</small><strong>${event.event_date ? esc(new Date(event.event_date).toLocaleString()) : 'To be announced'}</strong></div><div><small>Location</small><strong>${esc(event.venue || 'To be announced')}</strong></div></div>
     </div>
   </article>
+  <section class="event-detail-section"><div class="section-heading"><div><span class="chip chip-accent">Reserve your place</span><h2>Register for this event</h2><p class="muted">Submit your contact details. Registration confirmation and the private WhatsApp waiting-room link will be sent to your email.</p></div></div>
+    <div class="notice" data-event-registration-unavailable role="status">Checking event registration…</div>
+    <form class="form-card event-registration-form" data-event-registration novalidate hidden>
+      <div class="notice" data-event-registration-notice aria-live="polite"></div>
+      <div class="form-grid"><div class="field"><label for="event-register-name">Full name</label><input id="event-register-name" name="full_name" autocomplete="name" maxlength="160" required></div>
+      <div class="field"><label for="event-register-email">Email address</label><input id="event-register-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+      <div class="field"><label for="event-register-phone">Phone number</label><input id="event-register-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required></div></div>
+      <div class="registration-honeypot" aria-hidden="true"><label for="event-register-website">Website</label><input id="event-register-website" name="website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn btn-primary" type="submit">Register and email me the waiting-room link</button>
+    </form>
+  </section>
+  <section class="event-detail-section"><div class="section-heading"><div><span class="chip chip-accent">Featured speakers</span><h2>Event speakers</h2><p class="muted">Meet the people sharing their experience at this event.</p></div></div>
+    ${speakers ? `<div class="event-speakers-grid">${speakers}</div>` : '<div class="card"><p class="muted">Speaker details will be announced soon.</p></div>'}
+  </section>
   <section class="event-detail-section"><div class="section-heading"><div><span class="chip">The people behind it</span><h2>Event organizers</h2><p class="muted">Meet the team coordinating this event.</p></div></div>
     ${organizers ? `<div class="event-organizers-grid">${organizers}</div>` : '<div class="card"><p class="muted">Organizer details will be announced soon.</p></div>'}
   </section>
@@ -78,6 +96,56 @@
     <div class="event-volunteer-list">${volunteers}</div>
   </section>
   <a class="btn btn-secondary" href="events">Back to all events</a>`;
+
+  const registrationForm = root.querySelector('[data-event-registration]');
+  const registrationUnavailable = root.querySelector('[data-event-registration-unavailable]');
+  sb.functions.invoke('event-registration', { body: { action: 'availability', event_id: event.id } })
+    .then(({ data, error: availabilityError }) => {
+      if (!availabilityError && data?.registration_open) {
+        registrationForm.hidden = false;
+        registrationUnavailable.hidden = true;
+        return;
+      }
+      registrationUnavailable.textContent = availabilityError
+        ? 'Event registration is temporarily unavailable. Please try again later.'
+        : 'Registration for this event is not open yet. Please check back soon.';
+      if (availabilityError) registrationUnavailable.classList.add('error');
+    })
+    .catch(() => {
+      registrationUnavailable.textContent = 'Event registration is temporarily unavailable. Please try again later.';
+      registrationUnavailable.classList.add('error');
+    });
+  registrationForm.addEventListener('submit', async (submitEvent) => {
+    submitEvent.preventDefault();
+    if (!registrationForm.reportValidity()) return;
+    const notice = registrationForm.querySelector('[data-event-registration-notice]');
+    const button = registrationForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    notice.textContent = 'Submitting your registration…';
+    notice.className = 'notice';
+    try {
+      const { data, error: submitError } = await sb.functions.invoke('event-registration', {
+        body: {
+          event_id: event.id,
+          full_name: registrationForm.elements.namedItem('full_name').value.trim(),
+          email: registrationForm.elements.namedItem('email').value.trim(),
+          phone: registrationForm.elements.namedItem('phone').value.trim(),
+          website: registrationForm.elements.namedItem('website').value.trim(),
+        }
+      });
+      if (submitError) {
+        let responseError = '';
+        try { responseError = (await submitError.context.clone().json()).error || ''; } catch {}
+        throw new Error(responseError || submitError.message || 'Registration could not be completed.');
+      }
+      notice.textContent = data?.message || 'You are registered. Check your email for the event waiting-room link.';
+      notice.className = 'notice success';
+      registrationForm.reset();
+    } catch (submitError) {
+      notice.textContent = submitError.message || 'Registration could not be completed. Please try again.';
+      notice.className = 'notice error';
+    } finally { button.disabled = false; }
+  });
 
   function showMissing() {
     root.innerHTML = '<div class="card event-not-found"><span class="chip">Event unavailable</span><h2>We couldn’t find this event.</h2><p class="muted">It may be unpublished or the link may have expired.</p><a class="btn btn-primary" href="events">Browse events</a></div>';
