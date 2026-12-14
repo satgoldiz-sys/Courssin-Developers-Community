@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Articles & Media | CCD Admin</title>
-  <meta name="description" content="Publish CCD articles and manage the community media library.">
+  <title>Homepage, Articles & Media | CCD Admin</title>
+  <meta name="description" content="Edit the CCD homepage, publish articles, and manage the community media library.">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/styles.css"><link rel="stylesheet" href="../assets/css/workspace.css">
@@ -11,10 +11,46 @@
 <body data-base="../" data-require-auth="true" data-require-admin="true">
   <div data-mount="header"></div>
   <main id="main" class="app-shell"><div class="app-layout">
-    <nav class="sidebar" aria-label="Admin"><h5>Admin</h5><a href="/admin">Overview</a><a href="/admin/members">Members</a><a href="/admin/batches">Batches</a><a href="/admin/leadership">Leadership</a><a href="/admin/teams">Teams</a><a href="/admin/tasks">Tasks</a><a href="/admin/projects">Projects</a><a href="/admin/tech-cohort">Tech Cohort</a><a href="/admin/rewards">Rewards</a><a href="/admin/events">Events</a><a href="/admin/content">Articles & Media</a><a href="/dashboard">Member view</a><a href="#" data-signout>Sign out</a></nav>
+    <nav class="sidebar" aria-label="Admin"><h5>Admin</h5><a href="/admin">Overview</a><a href="/admin/members">Members</a><a href="/admin/batches">Batches</a><a href="/admin/leadership">Leadership</a><a href="/admin/teams">Teams</a><a href="/admin/tasks">Tasks</a><a href="/admin/projects">Projects</a><a href="/admin/tech-cohort">Tech Cohort</a><a href="/admin/rewards">Rewards</a><a href="/admin/events">Events</a><a href="/admin/content">Homepage & content</a><a href="/dashboard">Member view</a><a href="#" data-signout>Sign out</a></nav>
     <div class="app-main">
-      <div class="app-header"><div><span class="chip chip-accent">Admin publishing</span><h1>Articles & media</h1><p class="muted">Write community updates, publish stories, and upload approved images, video, audio, or PDF media.</p></div></div>
+      <div class="app-header"><div><span class="chip chip-accent">Admin publishing</span><h1>Homepage, articles & media</h1><p class="muted">Edit the public homepage, publish stories, and upload approved community media.</p></div></div>
       <div class="notice" data-dashboard-notice></div>
+      <form class="form-card" data-homepage-form>
+        <h2>Homepage content</h2>
+        <p class="muted">Edit the copy and hero image shown on the public homepage.</p>
+        <div class="form-grid">
+          <div class="field full"><label for="home-hero-title">Hero heading</label><input id="home-hero-title" name="hero_title" maxlength="180" required></div>
+          <div class="field full"><label for="home-hero-description">Hero description</label><textarea id="home-hero-description" name="hero_description" maxlength="3000" rows="3" required></textarea></div>
+          <div class="field"><label>Hero badge</label><input name="launch_badge" maxlength="120" required></div>
+          <div class="field"><label>Primary hero button</label><input name="hero_primary_label" maxlength="100" required></div>
+          <div class="field"><label>Secondary hero button</label><input name="hero_secondary_label" maxlength="100" required></div>
+          <div class="field"><label for="home-hero-image">Hero image</label><input id="home-hero-image" name="hero_image" type="file" accept="image/jpeg,image/png,image/webp"><span class="help" data-home-hero-image-status></span></div>
+          <div class="field"><img data-home-hero-image-preview class="event-image" alt="Homepage hero image preview" hidden></div>
+          <div class="field full"><label for="home-join-title">Join section heading</label><input id="home-join-title" name="join_title" maxlength="180" required></div>
+          <div class="field full"><label for="home-join-description">Join section description</label><textarea id="home-join-description" name="join_description" maxlength="3000" rows="3" required></textarea></div>
+          <div class="field"><label>Primary join button</label><input name="join_primary_label" maxlength="100" required></div>
+          <div class="field"><label>Secondary join button</label><input name="join_secondary_label" maxlength="100" required></div>
+          <div class="field full"><label for="home-events-title">Events section heading</label><input id="home-events-title" name="events_title" maxlength="180" required></div>
+          <div class="field full"><label for="home-events-description">Events section description</label><textarea id="home-events-description" name="events_description" maxlength="3000" rows="2" required></textarea></div>
+          <div class="field"><label>Events button label</label><input name="events_cta_label" maxlength="100" required></div>
+          <div class="field full"><label for="home-why-title">Why CCD heading</label><input id="home-why-title" name="why_title" maxlength="180" required></div>
+          <div class="field full"><label for="home-why-description">Why CCD introduction</label><textarea id="home-why-description" name="why_description" maxlength="3000" rows="2" required></textarea></div>
+          <div class="field"><label>Why CCD card 1 heading</label><input name="why_1_title" maxlength="180" required></div><div class="field"><label>Why CCD card 1 text</label><textarea name="why_1_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Why CCD card 2 heading</label><input name="why_2_title" maxlength="180" required></div><div class="field"><label>Why CCD card 2 text</label><textarea name="why_2_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Why CCD card 3 heading</label><input name="why_3_title" maxlength="180" required></div><div class="field"><label>Why CCD card 3 text</label><textarea name="why_3_description" maxlength="3000" required></textarea></div>
+          <div class="field full"><label for="home-membership-title">Membership section heading</label><input id="home-membership-title" name="membership_title" maxlength="180" required></div>
+          <div class="field full"><label for="home-membership-description">Membership section description</label><textarea id="home-membership-description" name="membership_description" maxlength="3000" rows="2" required></textarea></div>
+          <div class="field"><label>Membership path 1 label</label><input name="membership_1_label" maxlength="100" required></div><div class="field"><label>Membership path 1 heading</label><input name="membership_1_title" maxlength="180" required></div><div class="field full"><label>Membership path 1 text</label><textarea name="membership_1_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Membership path 2 label</label><input name="membership_2_label" maxlength="100" required></div><div class="field"><label>Membership path 2 heading</label><input name="membership_2_title" maxlength="180" required></div><div class="field full"><label>Membership path 2 text</label><textarea name="membership_2_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Membership path 3 label</label><input name="membership_3_label" maxlength="100" required></div><div class="field"><label>Membership path 3 heading</label><input name="membership_3_title" maxlength="180" required></div><div class="field full"><label>Membership path 3 text</label><textarea name="membership_3_description" maxlength="3000" required></textarea></div>
+          <div class="field full"><label for="home-programs-title">Programs section heading</label><input id="home-programs-title" name="programs_title" maxlength="180" required></div>
+          <div class="field"><label>Program 1 heading</label><input name="program_1_title" maxlength="180" required></div><div class="field"><label>Program 1 text</label><textarea name="program_1_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Program 2 heading</label><input name="program_2_title" maxlength="180" required></div><div class="field"><label>Program 2 text</label><textarea name="program_2_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Program 3 heading</label><input name="program_3_title" maxlength="180" required></div><div class="field"><label>Program 3 text</label><textarea name="program_3_description" maxlength="3000" required></textarea></div>
+          <div class="field"><label>Program 4 heading</label><input name="program_4_title" maxlength="180" required></div><div class="field"><label>Program 4 text</label><textarea name="program_4_description" maxlength="3000" required></textarea></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Save homepage content</button>
+      </form>
       <form class="form-card" data-article-form>
         <input type="hidden" name="id">
         <h2 data-article-form-title>Write an article</h2>

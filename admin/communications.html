@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Communications & Audit | CCD Admin</title>
+  <meta name="description" content="Send system email and review administrator audit records.">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/styles.css"><link rel="stylesheet" href="../assets/css/workspace.css">
+  <link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../assets/images/ccd-logo.svg" type="image/svg+xml"><meta name="theme-color" content="#087c4b"><link rel="apple-touch-icon" href="../assets/images/icons/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CCD"><meta name="mobile-web-app-capable" content="yes">
+</head>
+<body data-base="../" data-require-auth="true" data-require-admin="true">
+  <div data-mount="header"></div>
+  <main id="main" class="app-shell"><div class="app-layout">
+    <nav class="sidebar" aria-label="Admin"><h5>Admin</h5><a href="/admin">Overview</a><a href="/admin/members">Members</a><a href="/admin/batches">Batches</a><a href="/admin/leadership">Leadership</a><a href="/admin/teams">Teams</a><a href="/admin/tasks">Tasks</a><a href="/admin/projects">Projects</a><a href="/admin/tech-cohort">Tech Cohort</a><a href="/admin/rewards">Rewards</a><a href="/admin/events">Events</a><a href="/admin/content">Homepage & content</a><a href="/admin/communications">Communications & audit</a><a href="/dashboard">Member view</a><a href="#" data-signout>Sign out</a></nav>
+    <div class="app-main">
+      <div class="app-header"><div><span class="chip chip-accent">Administrator tools</span><h1>Communications & audit</h1><p class="muted">Send a message to registered users and review immutable administrator activity records.</p></div></div>
+      <div class="notice" data-dashboard-notice aria-live="polite"></div>
+      <section class="ov-section">
+        <div class="section-heading"><div><h2>Email system users</h2><p class="muted">Recipients are sent individual emails; addresses are never exposed to other recipients.</p></div></div>
+        <form class="form-card" data-system-email-form style="max-width:none;margin:0">
+          <div class="form-grid">
+            <div class="field"><label for="email-audience">Recipients</label><select id="email-audience" name="audience" required><option value="all">All users</option><option value="community_member">Community members</option><option value="alumni">Alumni</option><option value="staff">Staff and administrators</option></select></div>
+            <div class="field full"><label for="email-subject">Subject</label><input id="email-subject" name="subject" maxlength="180" required></div>
+            <div class="field full"><label for="email-message">Message</label><textarea id="email-message" name="message" maxlength="10000" rows="8" required></textarea><small class="help">Plain-text email. Maximum 10,000 characters and 1,000 recipients per send.</small></div>
+          </div>
+          <div class="toolbar"><button class="btn btn-secondary" type="button" data-preview-email>Preview recipients</button><span class="muted" data-email-preview-count aria-live="polite"></span><button class="btn btn-primary" type="submit" data-send-email disabled>Send email</button></div>
+        </form>
+      </section>
+      <section class="ov-section">
+        <div class="section-heading"><div><h2>System audit log</h2><p class="muted">Administrator writes and system mail sends. Audit entries are append-only and cannot be changed here.</p></div><button class="btn btn-secondary" type="button" data-export-audit>Export CSV</button></div>
+        <form class="form-grid" data-audit-filters>
+          <div class="field"><label for="audit-search">Search action or resource</label><input id="audit-search" name="search" type="search" placeholder="events, update, user id…"></div>
+          <div class="field"><label for="audit-action">Action</label><select id="audit-action" name="action"><option value="">All actions</option><option value="admin_insert">Created</option><option value="admin_update">Updated</option><option value="admin_delete">Deleted</option><option value="system_email_sent">System email sent</option></select></div>
+          <div class="field"><label for="audit-from">From</label><input id="audit-from" name="from" type="date"></div>
+          <div class="field"><label for="audit-to">To</label><input id="audit-to" name="to" type="date"></div>
+          <div class="field"><button class="btn btn-primary" type="submit">Apply filters</button></div>
+        </form>
+        <div class="table-card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Resource</th><th>Details</th></tr></thead><tbody data-audit-table><tr><td colspan="5" class="muted">Loading audit records…</td></tr></tbody></table></div></div>
+        <p class="help" data-audit-count aria-live="polite"></p>
+      </section>
+    </div>
+  </div></main>
+  <div data-mount="footer"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../assets/js/config.js"></script><script src="../assets/js/security.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/clean-links.js"></script><script src="../assets/js/guard.js"></script><script src="../assets/js/workspace-ui.js"></script><script src="../assets/js/admin-modules.js"></script><script src="../assets/js/admin-communications.js"></script><script src="../assets/js/pwa.js"></script><script src="../assets/js/app.js"></script>
+</body>
+</html>
