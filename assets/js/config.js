@@ -1,6 +1,6 @@
 window.CCD_CONFIG = {
   appName: "Community of Courssin Developers",
-  siteUrl: "https://ccd-gilt.vercel.app",
+  siteUrl: "https://ccdev.com.ng",
   environment: "production",
   tagline: "BUILD • LEARN • INNOVATE • GROW",
   // Set your public Supabase project values here (NEVER service-role key).

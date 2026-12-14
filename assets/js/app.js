@@ -119,6 +119,31 @@
       </footer>`;
   }
 
+  let supabaseSdkPromise;
+  async function getHeaderSupabaseClient() {
+    const config = window.CCD_CONFIG || {};
+    if (!config.supabaseUrl || !config.supabaseAnonKey) return null;
+    if (window.CCD?.getSupabase) return window.CCD.getSupabase();
+    if (!window.supabase) {
+      if (!supabaseSdkPromise) {
+        supabaseSdkPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      try { await supabaseSdkPromise; } catch { return null; }
+    }
+    if (!window.__ccdHeaderSupabase) {
+      window.__ccdHeaderSupabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+        auth: { storage: window.localStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+    }
+    return window.__ccdHeaderSupabase;
+  }
+
 function setActiveLinks() {
     const normalize = (path) => {
       const clean = path.replace(/\.html$/, '').replace(/\/$/, '') || '/';
@@ -137,10 +162,16 @@ function setActiveLinks() {
     const nav = document.querySelector('.sidebar[aria-label="Admin"]');
     if (!nav || nav.querySelector('[data-admin-content-links]')) return;
     const marker = nav.querySelector('[data-signout]');
+    const links = [
+      ['/admin/events', 'Events'],
+      ['/admin/content', 'Homepage & content'],
+      ['/admin/communications', 'Communications & audit']
+    ].filter(([href]) => ![...nav.querySelectorAll('a')].some((link) => link.getAttribute('href') === href));
+    if (!links.length) return;
     const group = document.createElement('span');
     group.dataset.adminContentLinks = 'true';
     group.style.display = 'contents';
-    group.innerHTML = '<a href="/admin/events">Events</a><a href="/admin/content">Articles &amp; Media</a>';
+    group.innerHTML = links.map(([href, label]) => `<a href="${href}">${label}</a>`).join('');
     nav.insertBefore(group, marker || null);
   }
 
@@ -184,8 +215,8 @@ function setActiveLinks() {
 
   async function setupAuthenticatedHeader(base) {
     const CCD = window.CCD;
-    if (!CCD || typeof CCD.isConfigured !== 'function' || !CCD.isConfigured()) return;
-    const sb = CCD.getSupabase();
+    if (!CCD || !window.CCD_CONFIG?.supabaseUrl || !window.CCD_CONFIG?.supabaseAnonKey) return;
+    const sb = await getHeaderSupabaseClient();
     if (!sb) return;
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return;

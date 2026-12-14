@@ -10,11 +10,17 @@
   const eventForm = document.querySelector('[data-event-form]');
   const organizerForm = document.querySelector('[data-organizer-form]');
   const volunteerForm = document.querySelector('[data-volunteer-form]');
+  const speakerForm = document.querySelector('[data-speaker-form]');
+  const eventSettingsForm = document.querySelector('[data-event-settings-form]');
   const peopleSection = document.querySelector('[data-event-people]');
   let events = [];
   let batches = [];
   let currentEvent = null;
   let currentOrganizer = null;
+  let currentVolunteer = null;
+  let currentSpeaker = null;
+  let eventSpeakers = [];
+  let eventSettingsExists = false;
   let previewObjectUrl = null;
 
   function notice(message, type = "") {
@@ -151,19 +157,28 @@
     currentEvent = events.find((row) => row.id === eventId);
     if (!currentEvent) return;
     peopleSection.hidden = false;
-    document.querySelector("[data-selected-event-title]").textContent = `${currentEvent.title}: organizers & volunteers`;
-    organizerForm.reset(); volunteerForm.reset();
+    document.querySelector("[data-selected-event-title]").textContent = `${currentEvent.title}: organizers, speakers & volunteers`;
+    organizerForm.reset(); volunteerForm.reset(); speakerForm.reset();
     organizerForm.elements.namedItem("event_id").value = eventId;
     volunteerForm.elements.namedItem("event_id").value = eventId;
+    speakerForm.elements.namedItem("event_id").value = eventId;
     currentOrganizer = null;
+    currentVolunteer = null;
+    currentSpeaker = null;
+    eventSettingsExists = false;
     document.querySelector("[data-organizer-form-title]").textContent = "Add an organizer";
+    document.querySelector("[data-volunteer-form-title]").textContent = "Add a volunteer opportunity";
+    document.querySelector("[data-speaker-form-title]").textContent = "Add an event speaker";
+    eventSettingsForm.reset();
+    eventSettingsForm.elements.namedItem("event_id").value = eventId;
+    document.querySelector("[data-event-settings-title]").textContent = `${currentEvent.title}: registration settings`;
     if (!batches.length) {
       const { data } = await sb.from("batches").select("id,name,year").order("year", { ascending: false });
       batches = data || [];
       const select = organizerForm.elements.namedItem("batch_id");
       select.innerHTML = '<option value="">Select batch</option>' + batches.map((batch) => `<option value="${esc(batch.id)}">${esc(batch.name)} ${esc(batch.year)}</option>`).join("");
     }
-    await Promise.all([loadOrganizers(eventId), loadVolunteers(eventId)]);
+    await Promise.all([loadOrganizers(eventId), loadVolunteers(eventId), loadEventSpeakers(eventId), loadEventSettings(eventId), loadEventRegistrations(eventId)]);
     peopleSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -242,9 +257,24 @@
     tbody.innerHTML = data?.length ? data.map((position) => `
       <tr><td><strong>${esc(position.title)}</strong><div class="muted">${esc(position.description || "")}</div></td>
       <td>${esc(position.slots)}</td><td><span class="status ${esc(position.status)}">${esc(position.status)}</span></td>
-      <td><button class="btn btn-secondary btn-sm" data-delete-volunteer="${esc(position.id)}">Remove</button></td></tr>`).join("") : '<tr><td colspan="4" class="muted">No volunteer positions added yet.</td></tr>';
+      <td><div class="toolbar"><button class="btn btn-secondary btn-sm" data-edit-volunteer="${esc(position.id)}">Edit</button><button class="btn btn-secondary btn-sm" data-delete-volunteer="${esc(position.id)}">Remove</button></div></td></tr>`).join("") : '<tr><td colspan="4" class="muted">No volunteer positions added yet.</td></tr>';
+    tbody.querySelectorAll("[data-edit-volunteer]").forEach((button) => button.addEventListener("click", () => {
+      currentVolunteer = data.find((row) => row.id === button.dataset.editVolunteer);
+      if (!currentVolunteer) return;
+      volunteerForm.elements.namedItem("id").value = currentVolunteer.id;
+      volunteerForm.elements.namedItem("event_id").value = eventId;
+      volunteerForm.elements.namedItem("title").value = currentVolunteer.title || "";
+      volunteerForm.elements.namedItem("description").value = currentVolunteer.description || "";
+      volunteerForm.elements.namedItem("slots").value = currentVolunteer.slots || 1;
+      volunteerForm.elements.namedItem("status").value = currentVolunteer.status || "open";
+      document.querySelector("[data-volunteer-form-title]").textContent = "Edit volunteer opportunity";
+      volunteerForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
     tbody.querySelectorAll("[data-delete-volunteer]").forEach((button) => button.addEventListener("click", async () => {
-      if (await invoke("delete", "event_volunteer_positions", button.dataset.deleteVolunteer)) loadVolunteers(eventId);
+      if (await invoke("delete", "event_volunteer_positions", button.dataset.deleteVolunteer)) {
+        if (currentVolunteer?.id === button.dataset.deleteVolunteer) resetVolunteerForm();
+        loadVolunteers(eventId);
+      }
     }));
   }
 
@@ -252,21 +282,150 @@
     event.preventDefault();
     const button = volunteerForm.querySelector('[type="submit"]');
     button.disabled = true;
-    const payload = {
-      event_id: currentEvent.id,
-      title: volunteerForm.elements.namedItem("title").value.trim(),
-      description: volunteerForm.elements.namedItem("description").value.trim() || null,
-      slots: Number(volunteerForm.elements.namedItem("slots").value),
-      status: volunteerForm.elements.namedItem("status").value,
-    };
-    if (await invoke("insert", "event_volunteer_positions", null, payload)) {
-      volunteerForm.reset();
-      volunteerForm.elements.namedItem("event_id").value = currentEvent.id;
-      await loadVolunteers(currentEvent.id);
-      notice("Volunteer position saved.", "success");
-    }
-    button.disabled = false;
+    try {
+      const payload = {
+        event_id: currentEvent.id,
+        title: volunteerForm.elements.namedItem("title").value.trim(),
+        description: volunteerForm.elements.namedItem("description").value.trim() || null,
+        slots: Number(volunteerForm.elements.namedItem("slots").value),
+        status: volunteerForm.elements.namedItem("status").value,
+      };
+      const id = volunteerForm.elements.namedItem("id").value;
+      if (await invoke(id ? "update" : "insert", "event_volunteer_positions", id, payload)) {
+        resetVolunteerForm();
+        await loadVolunteers(currentEvent.id);
+        notice(id ? "Volunteer opportunity updated." : "Volunteer opportunity added.", "success");
+      }
+    } catch (error) { notice(error.message || "Could not save volunteer opportunity.", "error"); }
+    finally { button.disabled = false; }
   });
+
+  function resetVolunteerForm() {
+    volunteerForm.reset();
+    volunteerForm.elements.namedItem("id").value = "";
+    volunteerForm.elements.namedItem("event_id").value = currentEvent?.id || "";
+    currentVolunteer = null;
+    document.querySelector("[data-volunteer-form-title]").textContent = "Add a volunteer opportunity";
+  }
+  document.querySelector("[data-volunteer-reset]").addEventListener("click", resetVolunteerForm);
+
+  async function loadEventSpeakers(eventId) {
+    const tbody = document.querySelector("[data-speakers-table]");
+    const { data, error } = await sb.from("event_speakers")
+      .select("id,full_name,title,bio,image_url,sort_order")
+      .eq("event_id", eventId).order("sort_order").order("created_at");
+    if (error) { tbody.innerHTML = '<tr><td colspan="3" class="muted">Could not load speakers. Apply the homepage and event speakers migration.</td></tr>'; return; }
+    eventSpeakers = data || [];
+    document.querySelector("[data-speaker-count]").textContent = `${eventSpeakers.length} of 6 speakers added.`;
+    tbody.innerHTML = eventSpeakers.length ? eventSpeakers.map((speaker) => `
+      <tr><td><strong>${esc(speaker.full_name)}</strong><div class="muted">${esc(speaker.bio || "")}</div></td><td>${esc(speaker.title || "—")}</td>
+      <td><div class="toolbar"><button class="btn btn-secondary btn-sm" data-edit-speaker="${esc(speaker.id)}">Edit</button><button class="btn btn-secondary btn-sm" data-delete-speaker="${esc(speaker.id)}">Remove</button></div></td></tr>`).join("") : '<tr><td colspan="3" class="muted">No speakers added yet.</td></tr>';
+    const submit = speakerForm.querySelector('[type="submit"]');
+    submit.disabled = eventSpeakers.length >= 6 && !currentSpeaker;
+    tbody.querySelectorAll("[data-edit-speaker]").forEach((button) => button.addEventListener("click", () => {
+      currentSpeaker = eventSpeakers.find((row) => row.id === button.dataset.editSpeaker);
+      if (!currentSpeaker) return;
+      speakerForm.elements.namedItem("id").value = currentSpeaker.id;
+      speakerForm.elements.namedItem("event_id").value = eventId;
+      speakerForm.elements.namedItem("full_name").value = currentSpeaker.full_name || "";
+      speakerForm.elements.namedItem("title").value = currentSpeaker.title || "";
+      speakerForm.elements.namedItem("bio").value = currentSpeaker.bio || "";
+      speakerForm.elements.namedItem("image").value = "";
+      document.querySelector("[data-speaker-form-title]").textContent = "Edit event speaker";
+      submit.disabled = false;
+      speakerForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    tbody.querySelectorAll("[data-delete-speaker]").forEach((button) => button.addEventListener("click", async () => {
+      if (await invoke("delete", "event_speakers", button.dataset.deleteSpeaker)) {
+        if (currentSpeaker?.id === button.dataset.deleteSpeaker) resetSpeakerForm();
+        await loadEventSpeakers(eventId);
+      }
+    }));
+  }
+
+  speakerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const id = speakerForm.elements.namedItem("id").value;
+    const file = speakerForm.elements.namedItem("image").files[0];
+    const button = speakerForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const uploaded = file ? await CCD.uploadPublicMedia(file, "events/speakers", true) : null;
+      const payload = {
+        event_id: currentEvent.id,
+        full_name: speakerForm.elements.namedItem("full_name").value.trim(),
+        title: speakerForm.elements.namedItem("title").value.trim() || null,
+        bio: speakerForm.elements.namedItem("bio").value.trim() || null,
+        image_url: uploaded?.public_url || currentSpeaker?.image_url || null,
+        sort_order: currentSpeaker?.sort_order ?? eventSpeakers.length,
+      };
+      if (await invoke(id ? "update" : "insert", "event_speakers", id, payload)) {
+        resetSpeakerForm();
+        await loadEventSpeakers(currentEvent.id);
+        notice(id ? "Speaker updated." : "Speaker added.", "success");
+      }
+    } catch (error) { notice(error.message || "Could not upload the speaker photo.", "error"); }
+    finally { button.disabled = false; }
+  });
+
+  function resetSpeakerForm() {
+    speakerForm.reset();
+    speakerForm.elements.namedItem("id").value = "";
+    speakerForm.elements.namedItem("event_id").value = currentEvent?.id || "";
+    currentSpeaker = null;
+    document.querySelector("[data-speaker-form-title]").textContent = "Add an event speaker";
+    const submit = speakerForm.querySelector('[type="submit"]');
+    submit.disabled = eventSpeakers.length >= 6;
+  }
+  document.querySelector("[data-speaker-reset]").addEventListener("click", resetSpeakerForm);
+
+  async function loadEventSettings(eventId) {
+    const { data, error } = await sb.from("event_private_settings")
+      .select("event_id,whatsapp_invite_url").eq("event_id", eventId).maybeSingle();
+    if (error) {
+      notice("Could not load the private event invite. Apply the homepage and event speakers migration.", "error");
+      return;
+    }
+    eventSettingsExists = !!data;
+    eventSettingsForm.elements.namedItem("event_id").value = eventId;
+    eventSettingsForm.elements.namedItem("whatsapp_invite_url").value = data?.whatsapp_invite_url || "";
+  }
+
+  eventSettingsForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const eventId = eventSettingsForm.elements.namedItem("event_id").value;
+    const button = eventSettingsForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const payload = {
+        event_id: eventId,
+        whatsapp_invite_url: eventSettingsForm.elements.namedItem("whatsapp_invite_url").value.trim(),
+      };
+      if (await invoke(eventSettingsExists ? "update" : "insert", "event_private_settings", eventId, payload)) {
+        eventSettingsExists = true;
+        notice("Event registration settings saved.", "success");
+      }
+    } catch (error) { notice(error.message || "Could not save event registration settings.", "error"); }
+    finally { button.disabled = false; }
+  });
+
+  async function loadEventRegistrations(eventId) {
+    const tbody = document.querySelector("[data-registrations-table]");
+    const { data, error } = await sb.from("event_registrations")
+      .select("id,full_name,email,phone,registered_at,email_sent_at")
+      .eq("event_id", eventId).order("registered_at", { ascending: false }).limit(500);
+    if (error) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">Could not load registrations. Apply the homepage and event speakers migration.</td></tr>';
+      return;
+    }
+    const registrations = data || [];
+    document.querySelector("[data-registration-count]").textContent = String(registrations.length);
+    tbody.innerHTML = registrations.length ? registrations.map((entry) => `
+      <tr><td>${esc(entry.full_name)}</td><td>${esc(entry.email)}</td><td>${esc(entry.phone)}</td>
+      <td>${entry.registered_at ? esc(new Date(entry.registered_at).toLocaleString()) : "—"}</td>
+      <td><span class="status ${entry.email_sent_at ? "active" : "pending"}">${entry.email_sent_at ? "Sent" : "Pending"}</span></td></tr>`).join("")
+      : '<tr><td colspan="5" class="muted">No registrations yet.</td></tr>';
+  }
 
   loadEvents();
 })();

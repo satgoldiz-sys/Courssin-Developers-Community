@@ -7,9 +7,24 @@
   if (!session) return;
   const sb = A.sb();
   const esc = A.esc;
+  const homepageForm = document.querySelector("[data-homepage-form]");
   const articleForm = document.querySelector("[data-article-form]");
   const mediaForm = document.querySelector("[data-media-form]");
+  const homepageId = "a36ebc57-3cb6-4c93-b254-3aec5c1f87b3";
+  const homepageFields = [
+    "hero_title", "hero_description", "launch_badge", "hero_primary_label", "hero_secondary_label",
+    "join_title", "join_description", "join_primary_label", "join_secondary_label",
+    "events_title", "events_description", "events_cta_label",
+    "why_title", "why_description", "why_1_title", "why_1_description", "why_2_title", "why_2_description",
+    "why_3_title", "why_3_description", "membership_title", "membership_description",
+    "membership_1_label", "membership_1_title", "membership_1_description", "membership_2_label",
+    "membership_2_title", "membership_2_description", "membership_3_label", "membership_3_title",
+    "membership_3_description", "programs_title", "program_1_title", "program_1_description",
+    "program_2_title", "program_2_description", "program_3_title", "program_3_description",
+    "program_4_title", "program_4_description"
+  ];
   let articles = [];
+  let homepage = null;
 
   function notice(message, type = "") {
     A.setNotice(document.querySelector("[data-dashboard-notice]"), message, type);
@@ -25,6 +40,53 @@
     }
     return data?.data ?? data;
   }
+
+  async function loadHomepageContent() {
+    const { data, error } = await sb.from("homepage_content").select("*").eq("id", homepageId).maybeSingle();
+    if (error || !data) {
+      notice("Homepage content is unavailable. Apply supabase/homepage_and_event_speakers.sql, then reload.", "error");
+      return;
+    }
+    homepage = data;
+    homepageFields.forEach((field) => {
+      const input = homepageForm.elements.namedItem(field);
+      if (input) input.value = data[field] || "";
+    });
+    const preview = homepageForm.querySelector("[data-home-hero-image-preview]");
+    const status = homepageForm.querySelector("[data-home-hero-image-status]");
+    preview.src = data.hero_image_url || "";
+    preview.hidden = !data.hero_image_url;
+    status.textContent = data.hero_image_url ? "Current hero image. Upload another image to replace it." : "No hero image uploaded; the default image will be used.";
+  }
+
+  homepageForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = homepageForm.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const file = homepageForm.elements.namedItem("hero_image").files[0];
+      const uploaded = file ? await CCD.uploadPublicMedia(file, "homepage", true) : null;
+      const payload = Object.fromEntries(homepageFields.map((field) => [field, homepageForm.elements.namedItem(field).value.trim()]));
+      payload.hero_image_url = uploaded?.public_url || homepage?.hero_image_url || null;
+      const result = await invoke("update", "homepage_content", homepageId, payload);
+      if (result) {
+        homepage = { ...homepage, ...payload };
+        homepageForm.elements.namedItem("hero_image").value = "";
+        await loadHomepageContent();
+        notice("Homepage content saved.", "success");
+      }
+    } catch (error) { notice(error.message || "Could not save homepage content.", "error"); }
+    finally { button.disabled = false; }
+  });
+
+  homepageForm.elements.namedItem("hero_image").addEventListener("change", (event) => {
+    const file = event.currentTarget.files[0];
+    if (!file) return;
+    const preview = homepageForm.querySelector("[data-home-hero-image-preview]");
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    homepageForm.querySelector("[data-home-hero-image-status]").textContent = "New hero image selected. Save to publish it.";
+  });
 
   function slugify(text) {
     return text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -161,6 +223,7 @@
     finally { save.disabled = false; }
   });
 
+  loadHomepageContent();
   loadArticles();
   loadMedia();
 })();
