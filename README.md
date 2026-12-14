@@ -26,21 +26,24 @@ Premium, responsive, GDG-inspired (layout patterns) technology community platfor
 
 ## Setup (Required for Live Functionality)
 1. **Create a Supabase project.** In Supabase Dashboard: Authentication, Database, Storage, Edge Functions.
-2. **Run SQL:** execute `supabase/schema.sql`, then `supabase/policies.sql`, `supabase/rls_hardening.sql`, `supabase/security_hardening.sql`, and `supabase/auto_approve_memberships.sql` in SQL Editor. On an existing project, apply the hardening/migration scripts after reviewing them; do not rerun schema creation to replace existing data. The membership migration requires registration to go through the capacity-safe RPC and caps each batch at 500 members (or a lower configured batch capacity).
+2. **Run SQL:** execute `supabase/schema.sql`, then `supabase/policies.sql`, `supabase/rls_hardening.sql`, `supabase/security_hardening.sql`, `supabase/auto_approve_memberships.sql`, `supabase/homepage_and_event_speakers.sql`, and `supabase/admin_mail_audit.sql` in SQL Editor. On an existing project, apply the hardening/migration scripts after reviewing them; do not rerun schema creation to replace existing data. The membership migration requires registration to go through the capacity-safe RPC and caps each batch at 500 members (or a lower configured batch capacity). The homepage/event migration seeds editable homepage copy, adds event publication ordering, supports up to six speakers per event, and creates private event invite and attendee registration tables. The admin migration enables system mail and append-only admin audit logs.
 3. **Configure Auth:**
    - Enable Email auth (and email confirmations as desired).
    - Enable **Google provider** in Supabase Auth. Add OAuth client credentials from Google Cloud Console.
-   - Set the production Site URL to `https://ccd-gilt.vercel.app` and add `https://ccd-gilt.vercel.app/**` to the redirect URL allowlist. Remove localhost and preview deployment URLs from the production allowlist.
+   - Set the production Site URL to `https://ccdev.com.ng` and add `https://ccdev.com.ng/**` to the redirect URL allowlist. Remove localhost and preview deployment URLs from the production allowlist.
+   - Set the Supabase Edge Function secret `SITE_URL` to `https://ccdev.com.ng` for login emails and security notifications.
    - Assign the initial `administrator` or `super_admin` role through a trusted project-owner operation. The public site does not provide an unauthenticated admin bootstrap flow.
 4. **Frontend config:** edit `assets/js/config.js` with your **public** Supabase project URL and publishable/anon key. These are intentionally browser-visible and must be protected by RLS. Never put a service-role/secret key in this file. The static frontend does not read `.env`.
 5. **Edge Functions (Resend/WhatsApp):**
-   - Each function's `index.ts` is self-contained for individual deployment from the Supabase Dashboard editor; paste that function's full source without adding the `_shared` folder. Functions may also be deployed with the CLI from the project root.
+   - Functions can be pasted individually in the Supabase Dashboard editor. The `event-registration` function is self-contained; paste the full `supabase/functions/event-registration/index.ts` source when deploying it there.
    - Set secrets (server-side only): `RESEND_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`.
    - For Dashboard editor deployment, paste the complete `supabase/functions/login-lockout/index.ts` file. It is self-contained and does not need the sibling `_shared` folder. Turn **Verify JWT** off for `login-lockout` only; it handles pre-login requests and validates credentials with Supabase Auth. Keep JWT verification enabled on functions that require a signed-in user.
    - For CLI deployment, run `supabase functions deploy login-lockout` from the project root; `supabase/config.toml` carries the same function-specific JWT setting.
+   - System user mail is sent through `admin-secure`; configure `RESEND_API_KEY`, `RESEND_SENDER_EMAIL`, and optionally `RESEND_SENDER_NAME` before using Admin → Communications & Audit.
    - Apply `supabase/rls_hardening.sql` to add the `failed_attempts`, `last_failed_at`, and `lockout_until` columns used by this function. The migration file defines them, but this workspace cannot confirm whether they exist in the live database.
    - Profile photos are resized in the browser and saved in the member profile, so avatar uploads do not require a Storage bucket. The membership migration auto-approves registrations while a batch has capacity and sends the WhatsApp invite in the member's Notifications and membership page. Student registration includes institution, country, type, and study year; the searchable [Hipo directory](https://github.com/Hipo/university-domains-list) lists most universities, with manual institution entry for schools missing from its dataset.
    - Store WhatsApp invite URLs in `batches.whatsapp_invite_url` (admin-only). Do **not** hardcode links in frontend.
+   - Set a private WhatsApp waiting-room link for each event in Admin → Events. Event registrations are stored for admins and the link is delivered only by the `event-registration` email; the function requires `RESEND_API_KEY`, `RESEND_SENDER_EMAIL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_ANON_KEY` as Edge Function secrets.
 6. **Storage:** the public media publishing feature uses `ccd-public-media`; profile photos do not require a bucket.
 7. **Run locally:** `npx serve .` (or VS Code Live Server) and open the served URL. OAuth redirects require a real origin (not `file://`).
 8. **Admin content uploads:** the hardening SQL creates the `ccd-public-media` bucket. Public visitors can read published media; only administrators can upload or change files. The admin UI accepts JPG, PNG, WebP, MP4, MP3, and PDF files up to 10 MB.
@@ -54,7 +57,7 @@ Premium, responsive, GDG-inspired (layout patterns) technology community platfor
 - `.env` is local-only and ignored by Git and Vercel. `.vercelignore` excludes environment files, Supabase SQL/function sources, and source maps from the static deployment.
 
 ## Deployment (Vercel)
-- Deploy as a static production site at `https://ccd-gilt.vercel.app`. The public URL is configured in `assets/js/config.js` and `supabase/config.toml`; Supabase Auth Site URL and redirect allowlist must also be set in the Supabase Dashboard.
+- Deploy as a static production site at `https://ccdev.com.ng`. Point the domain DNS at the Vercel project and add it as a production domain. The public URL is configured in `assets/js/config.js` and `supabase/config.toml`; Supabase Auth Site URL, redirect allowlist, and `SITE_URL` Edge Function secret must also use this domain.
 - Keep service-role and mail secrets in Supabase Edge Function secrets. Do not add them to Vercel for this static architecture. The browser publishable key remains in `assets/js/config.js`.
 - Deploy Edge Functions separately with the Supabase CLI and apply the SQL migration after review. No build system or Vercel API functions are required.
 
