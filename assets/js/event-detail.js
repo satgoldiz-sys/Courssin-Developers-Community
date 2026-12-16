@@ -106,12 +106,14 @@
         registrationUnavailable.hidden = true;
         return;
       }
+      if (availabilityError) console.error('Event registration check failed:', availabilityError.message || availabilityError);
       registrationUnavailable.textContent = availabilityError
         ? 'Event registration is temporarily unavailable. Please try again later.'
         : 'Registration for this event is not open yet. Please check back soon.';
       if (availabilityError) registrationUnavailable.classList.add('error');
     })
-    .catch(() => {
+    .catch((caught) => {
+      console.error('Event registration check failed:', caught);
       registrationUnavailable.textContent = 'Event registration is temporarily unavailable. Please try again later.';
       registrationUnavailable.classList.add('error');
     });
