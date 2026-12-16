@@ -73,7 +73,7 @@
         <td><strong>${esc(event.title)}</strong><div class="muted">${esc(event.event_type || event.venue || "")}</div></td>
         <td>${event.event_date ? esc(new Date(event.event_date).toLocaleString()) : "—"}</td>
         <td><span class="status ${esc(event.status)}">${esc(event.status)}</span></td>
-        <td><div class="toolbar"><button class="btn btn-secondary btn-sm" data-edit-event="${esc(event.id)}">Edit</button><button class="btn btn-secondary btn-sm" data-manage-event="${esc(event.id)}">Team & volunteers</button><button class="btn btn-secondary btn-sm" data-toggle-event="${esc(event.id)}">${event.status === "published" ? "Archive" : "Publish"}</button></div></td>
+        <td><div class="toolbar"><button class="btn btn-secondary btn-sm" data-edit-event="${esc(event.id)}">Edit</button><button class="btn btn-secondary btn-sm" data-manage-event="${esc(event.id)}">Team & volunteers</button><button class="btn btn-secondary btn-sm" data-toggle-event="${esc(event.id)}">${event.status === "published" ? "Archive" : "Publish"}</button><button class="btn btn-secondary btn-sm" data-delete-event="${esc(event.id)}">Delete</button></div></td>
       </tr>`).join("") : '<tr><td colspan="4" class="muted">No events yet. Create one above.</td></tr>';
 
     tbody.querySelectorAll("[data-edit-event]").forEach((button) => button.addEventListener("click", () => {
@@ -87,6 +87,9 @@
       eventForm.elements.namedItem("description").value = event.description || "";
       eventForm.elements.namedItem("status").value = event.status || "draft";
       eventForm.elements.namedItem("image").value = "";
+      eventForm.elements.namedItem("whatsapp_invite_url").value = "";
+      sb.from("event_private_settings").select("whatsapp_invite_url").eq("event_id", event.id).maybeSingle()
+        .then(({ data }) => { if (data?.whatsapp_invite_url && eventForm.elements.namedItem("id").value === event.id) eventForm.elements.namedItem("whatsapp_invite_url").value = data.whatsapp_invite_url; });
       if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
       previewObjectUrl = null;
       const currentImage = document.querySelector("[data-event-image-current]");
@@ -98,6 +101,18 @@
       document.querySelector("[data-event-form-title]").textContent = event.status === "published" ? "Edit published event" : "Edit event";
       eventForm.querySelector('[type="submit"]').textContent = "Update event";
       eventForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    tbody.querySelectorAll("[data-delete-event]").forEach((button) => button.addEventListener("click", async () => {
+      const event = events.find((row) => row.id === button.dataset.deleteEvent);
+      if (!event) return;
+      if (!window.confirm(`Delete "${event.title}" permanently? Its organizers, speakers, volunteer roles and registrations will be deleted too. This cannot be undone.`)) return;
+      button.disabled = true;
+      if (await invoke("delete", "events", event.id)) {
+        notice("Event deleted.", "success");
+        if (eventForm.elements.namedItem("id").value === event.id) resetEventForm();
+        if (currentEvent && currentEvent.id === event.id) { currentEvent = null; peopleSection.hidden = true; }
+        await loadEvents();
+      } else { button.disabled = false; }
     }));
     tbody.querySelectorAll("[data-manage-event]").forEach((button) => button.addEventListener("click", () => openEventTeam(button.dataset.manageEvent)));
     tbody.querySelectorAll("[data-toggle-event]").forEach((button) => button.addEventListener("click", async () => {
@@ -130,9 +145,20 @@
         image_url: uploaded?.public_url || previous?.image_url || null,
         status: eventForm.elements.namedItem("status").value,
       };
+      const whatsapp = eventForm.elements.namedItem("whatsapp_invite_url").value.trim();
+      if (whatsapp && !/^https:\/\/chat\.whatsapp\.com\/.+/.test(whatsapp)) {
+        notice("The WhatsApp link must start with https://chat.whatsapp.com/", "error");
+        return;
+      }
       const result = await invoke(id ? "update" : "insert", "events", id, payload);
       if (result) {
-        notice("Event saved.", "success");
+        const savedId = id || result.id;
+        if (whatsapp && savedId) {
+          const { data: existing } = await sb.from("event_private_settings").select("event_id").eq("event_id", savedId).maybeSingle();
+          const saved = await invoke(existing ? "update" : "insert", "event_private_settings", savedId, { event_id: savedId, whatsapp_invite_url: whatsapp });
+          if (!saved) return;
+        }
+        notice(whatsapp ? "Event saved. Registration is open once it is published." : "Event saved. Add a WhatsApp waiting room link to open registration.", "success");
         resetEventForm();
         await loadEvents();
       }
