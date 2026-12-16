@@ -76,3 +76,10 @@ Security headers and the Content Security Policy are in vercel.json. Client thro
 The install app popup, service worker registration and offline page are handled by assets/js/pwa.js, service-worker.js and offline.html.
 Never deploy the .env file. It holds server secrets; rotate the keys if the zip was shared.
 In Supabase Auth settings, also turn on CAPTCHA, leaked password protection and email rate limits.
+
+## Event registration setup
+1. Run `supabase/event_registration_setup.sql` in the Supabase SQL Editor.
+2. Deploy the function with JWT verification off (the site calls it with the publishable key): `supabase functions deploy event-registration --no-verify-jwt`, or in the Dashboard open Edge Functions, event-registration, Details and turn off "Verify JWT".
+3. Edge Function secrets required: `RESEND_API_KEY`, `RESEND_SENDER_EMAIL` (an address on a domain verified in Resend, otherwise Resend only delivers to your own address). Optional: `RESEND_SENDER_NAME`, `ALLOWED_ORIGINS` (comma separated extra site origins, for example a preview domain).
+4. In Admin, Events, pick an event, then paste its WhatsApp group invite under "Registration settings". The registration form only appears on that event's page once the link is saved.
+5. Each registrant gets two emails: a registration confirmation, then the WhatsApp waiting-room link.
